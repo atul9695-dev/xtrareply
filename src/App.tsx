@@ -916,7 +916,6 @@ export function App() {
               setDismissedNoticeAt(null);
             }}
             onReconnectSync={() => vaultStore.reconnect()}
-            onOpenAdminUnlock={() => setShowAdminModal(true)}
             onNotify={(msg, type) => notify(msg, type)}
           />
         )}
