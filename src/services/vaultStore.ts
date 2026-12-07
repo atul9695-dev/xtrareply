@@ -33,6 +33,17 @@ export interface VaultState {
 
 type Listener = (state: VaultState) => void;
 
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object') {
+    const obj = err as { message?: unknown; code?: unknown; hint?: unknown; details?: unknown };
+    const parts = [obj.message, obj.code, obj.details, obj.hint]
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    if (parts.length > 0) return parts.join(' | ');
+  }
+  return 'Unable to connect to Supabase';
+}
+
 class VaultStore {
   private state: VaultState = {
     categories: DEFAULT_CATEGORIES,
@@ -46,6 +57,7 @@ class VaultStore {
   private supabase: SupabaseClient | null = null;
   private realtimeChannel: RealtimeChannel | null = null;
   private broadcast: BroadcastChannel | null = null;
+  private pollTimer: number | null = null;
   private initialized = false;
 
   subscribe(listener: Listener): () => void {
@@ -71,6 +83,7 @@ class VaultStore {
     if (this.initialized) return;
     this.initialized = true;
     this.setupLocalBroadcast();
+    this.setupCloudVisibilitySync();
     await this.reconnect();
   }
 
@@ -145,8 +158,9 @@ class VaultStore {
       });
 
       this.subscribeRealtime(client);
+      this.startBackupPolling();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to connect to Supabase';
+      const msg = extractErrorMessage(err);
       this.loadLocalState();
       this.setState({
         syncMode: 'supabase-error',
@@ -235,7 +249,47 @@ class VaultStore {
     }
   }
 
+  private async refreshAllFromSupabase(): Promise<void> {
+    if (!this.supabase || this.state.syncMode !== 'supabase-live') return;
+    await Promise.all([
+      this.refreshCategoriesFromSupabase(),
+      this.refreshTemplatesFromSupabase(),
+      this.refreshMissesFromSupabase(),
+      this.refreshNoticeFromSupabase(),
+    ]);
+  }
+
+  private startBackupPolling(): void {
+    this.stopBackupPolling();
+    if (typeof window === 'undefined') return;
+    this.pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void this.refreshAllFromSupabase();
+      }
+    }, 15000);
+  }
+
+  private stopBackupPolling(): void {
+    if (this.pollTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  private setupCloudVisibilitySync(): void {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        void this.refreshAllFromSupabase();
+      }
+    });
+    window.addEventListener('focus', () => {
+      void this.refreshAllFromSupabase();
+    });
+  }
+
   private async teardownSupabase(): Promise<void> {
+    this.stopBackupPolling();
     if (this.realtimeChannel && this.supabase) {
       await this.supabase.removeChannel(this.realtimeChannel);
     }

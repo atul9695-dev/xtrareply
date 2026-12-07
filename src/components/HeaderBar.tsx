@@ -157,11 +157,21 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <div
               ref={zapBadgeRef}
               title={syncInfo.label}
-              className="hidden 2xl:inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-100 bg-white/10 border border-white/15 px-2.5 py-1 rounded-full backdrop-blur-xs"
+              className={`hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs border ${
+                syncMode === 'supabase-error'
+                  ? 'bg-rose-500/25 border-rose-300/50 text-rose-100'
+                  : 'bg-white/10 border-white/15 text-indigo-100'
+              }`}
             >
               <span className={`w-2 h-2 rounded-full ${syncInfo.dot}`} />
-              <span>{rank.emoji}</span>
-              <span>{rank.label}</span>
+              <span className="hidden 2xl:inline">{rank.emoji}</span>
+              <span>
+                {syncMode === 'supabase-live'
+                  ? 'Live Sync'
+                  : syncMode === 'supabase-error'
+                  ? 'Sync Error'
+                  : rank.label}
+              </span>
             </div>
           )}
         </div>

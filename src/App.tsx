@@ -545,6 +545,26 @@ export function App() {
         }}
       />
 
+      {/* Cloud Sync Error Alert (prevents silent Local Fallback confusion) */}
+      {vault.syncMode === 'supabase-error' && (
+        <div className="bg-rose-50 border-b border-rose-200 text-rose-900">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>
+                <strong>Cloud Sync Offline:</strong> {vault.errorMessage}
+              </span>
+            </div>
+            <button
+              onClick={() => setActiveTab('insights')}
+              className="font-semibold text-rose-700 underline hover:text-rose-900 cursor-pointer shrink-0"
+            >
+              Check Sync Details →
+            </button>
+          </div>
+        </div>
+      )}
+
       <main
         ref={mainRef}
         className={`mx-auto px-4 sm:px-6 py-5 ${
