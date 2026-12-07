@@ -64,6 +64,11 @@ alter table public.templates enable row level security;
 alter table public.search_misses enable row level security;
 alter table public.team_notices enable row level security;
 
+-- Grant API role privileges (required when auto-grant is disabled on new Supabase projects)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.categories, public.templates, public.search_misses, public.team_notices to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 drop policy if exists "Workspace read categories" on public.categories;
 create policy "Workspace read categories" on public.categories for select using (true);
 drop policy if exists "Workspace write categories" on public.categories;
